@@ -8,8 +8,6 @@ if 'input_features' not in st.session_state:
 def app_sidebar():
     st.sidebar.header('Botanist')
 
-    sepallength,sepalwidth,petallength,petalwidth
-
     sepallength = st.sidebar.text_input("Sepal Length")
     sepalwidth = st.sidebar.text_input("Sepal Width")
     petallength = st.sidebar.text_input("Petal Length")
