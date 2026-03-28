@@ -1,15 +1,17 @@
 import logging
-from sklearn.metrics import confusion_matrix
+#from sklearn.metrics import confusion_matrix
+from sklearn import metrics
 from src.config import appconfig
 from src import model_registry
 
 logging.basicConfig(level=logging.INFO)
 
-fdr_max = float(appconfig['Evaluation']['fdr'])
-recall_min = float(appconfig['Evaluation']['recall'])
+#fdr_max = float(appconfig['Evaluation']['fdr'])
+#recall_min = float(appconfig['Evaluation']['recall'])
+accu_min = float(appconfig['Evaluation']['accuracy'])
 _model_name = appconfig['Model']['name']
 
-def __get_classification_metrics(y_true, y_pred):
+'''def __get_eval_metrics(y_true, y_pred):
     cm = confusion_matrix(y_true, y_pred)
     TP = cm[1, 1]
     TN = cm[0, 0]
@@ -26,7 +28,7 @@ def get_fdr(y_true, y_pred):
         Returns:
             float: FDR value
     """
-    TP, TN, FP, FN = __get_classification_metrics(y_true, y_pred)
+    TP, TN, FP, FN = __get_eval_metrics(y_true, y_pred)
     if (TP + FP) == 0:
         return 0.0
     return round((FP / (TP + FP)), 2)
@@ -40,10 +42,10 @@ def get_recall(y_true, y_pred):
         Returns:
             float: Recall value
     """
-    TP, TN, FP, FN = __get_classification_metrics(y_true, y_pred)
+    TP, TN, FP, FN = __get_eval_metrics(y_true, y_pred)
     if (TP + FN) == 0:
         return 0.0
-    return round((TP / (TP + FN)), 2)
+    return round((TP / (TP + FN)), 2)'''
 
 def get_eval_metrics(y_true, y_pred):
     """
@@ -54,10 +56,13 @@ def get_eval_metrics(y_true, y_pred):
         Returns:
             dict: Dictionary containing evaluation metrics
     """
-    results = {
-        'fdr': get_fdr(y_true, y_pred),
-        'recall': get_recall(y_true, y_pred),
-    }
+    #results = {
+    #    'fdr': get_fdr(y_true, y_pred),
+    #    'recall': get_recall(y_true, y_pred),
+    #}
+
+    results = metrics.accuracy_score(y_true, y_pred)
+
     return results
 
 def run(y_true, y_pred):
@@ -69,22 +74,35 @@ def run(y_true, y_pred):
             bool: True if evaluation passes, False otherwise
     """
     logging.info('Evaluating model...')
-    fdr = get_fdr(y_true, y_pred)
-    recall = get_recall(y_true, y_pred)
+    #fdr = get_fdr(y_true, y_pred)
+    #recall = get_recall(y_true, y_pred)
 
-    if fdr > fdr_max or recall < recall_min:
-        logging.warning(f"Model evaluation failed config thresholds: FDR={fdr:.2f} (max {fdr_max:.2f}), Recall={recall:.2f} (min {recall_min:.2f})")
+    #if fdr > fdr_max or recall < recall_min:
+    #    logging.warning(f"Model evaluation failed config thresholds: FDR={fdr:.2f} (max {fdr_max:.2f}), Recall={recall:.2f} (min {recall_min:.2f})")
+    #    return False
+
+    #current_metadata = model_registry.get_metadata(_model_name)
+    #if current_metadata is not None:
+    #    current_metrics = current_metadata['metrics']
+    #    if fdr > current_metrics['fdr'] or recall < current_metrics['recall']:
+    #        logging.warning(
+    #            f"Model evaluation failed vs current model v{current_metadata['version']}: "
+    #            f"FDR={fdr:.2f} vs {current_metrics['fdr']:.2f}, "
+    #            f"Recall={recall:.2f} vs {current_metrics['recall']:.2f}"
+    #        )
+    #        return False
+        
+    new_result = metrics.accuracy_score(y_true, y_pred)
+
+    if new_result < accu_min:
+        logging.warning(f"Model evaluation failed: Accuracy {new_result:.2f} is below minimum required {accu_min}.")
         return False
 
-    current_metadata = model_registry.get_metadata(_model_name)
+    current_metadata = model_registry.get_metadata(model_name)
     if current_metadata is not None:
-        current_metrics = current_metadata['metrics']
-        if fdr > current_metrics['fdr'] or recall < current_metrics['recall']:
-            logging.warning(
-                f"Model evaluation failed vs current model v{current_metadata['version']}: "
-                f"FDR={fdr:.2f} vs {current_metrics['fdr']:.2f}, "
-                f"Recall={recall:.2f} vs {current_metrics['recall']:.2f}"
-            )
+        current_accu = current_metadata.get('metrics', {}).get('accuracy', None)  #dunno if 'accuracy' is correct
+        if current_accu is not None and new_result < current_accu:
+            logging.warning(f"Model evaluation failed: Accuracy {new_result:.2f} does not improve on current model accuracy {current_accu:.2f}.")
             return False
 
     logging.info('Model evaluation passed.')

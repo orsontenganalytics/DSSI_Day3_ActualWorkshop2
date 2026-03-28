@@ -1,0 +1,8 @@
+{
+    "name": "iris_variety_prediction",
+    "metrics": 1.0,
+    "version": 1,
+    "registration_date": "2026-03-28T14:10:28.462452",
+    "model": "iris_variety_prediction_model_v1.joblib",
+    "features": "iris_variety_prediction_features_v1.joblib"
+}

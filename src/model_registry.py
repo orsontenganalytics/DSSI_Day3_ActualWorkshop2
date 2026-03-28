@@ -51,7 +51,7 @@ def register(model, features, metadata):
     return metadata_path
 
 def get_metadata(model_name, version=None):
-    """Retrieve only the metadata for a model without loading model files."""
+    """Retrieve metadata for a model by name and optionally version. Returns None if no model exists."""
     if version is None:
         version = get_next_version(model_name) - 1
     metadata_path = os.path.join(METADATA_DIR, f"{model_name}_v{version}.json")
@@ -64,15 +64,15 @@ def retrieve(model_name, version=None):
     """Retrieve a model and its metadata by name and optionally version."""
     if version is None:
         version = get_next_version(model_name) - 1
-    
+
     metadata_path = os.path.join(METADATA_DIR, f"{model_name}_v{version}.json")
-    
+
     # Load metadata
     with open(metadata_path, 'r') as f:
         metadata = json.load(f)
-                    
+
     # Load model
     model = load(os.path.join(MODEL_DIR, metadata["model"]))
     features = load(os.path.join(MODEL_DIR, metadata["features"]))
-    
+
     return model, features
